@@ -1,6 +1,6 @@
 # Portfólio IA
 
-Site estático (HTML, CSS e JS puro, sem build) que mostra tudo o que o Gustavo faz com IA. Estilo: hero com paisagem em camadas (parallax que segue o mouse), nome gigante atrás das camadas da frente e uma lanterna que revela um texto escondido.
+Site estático (HTML, CSS e JS puro, sem build). Tema principal: Espaço, com raio-X no astronauta (passe o mouse). Outros temas ficam em `?temas=1` (anime, cyberpunk, floresta, entardecer).
 
 ## Como ver
 `python -m http.server 8765` na pasta, depois abra http://localhost:8765
