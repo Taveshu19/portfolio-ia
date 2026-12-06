@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Nave Estelar — jogo 3D</title>
+<style>
+html,body{margin:0;height:100%;background:#05060f;overflow:hidden;font-family:Outfit,"Segoe UI",system-ui,sans-serif;color:#e8ecff;touch-action:none;user-select:none}
+canvas{display:block}
+.hud{position:fixed;top:16px;left:20px;right:20px;display:flex;justify-content:space-between;font:300 .8rem ui-monospace,Consolas,monospace;letter-spacing:.16em;text-transform:uppercase;z-index:5;pointer-events:none}
+.hud b{font-weight:400;font-size:1.5rem;display:block;letter-spacing:.04em}
+#vidas{color:#ff7a9c;letter-spacing:.3em}
+#tela{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8rem;text-align:center;background:#05060fcc;z-index:10;cursor:pointer;backdrop-filter:blur(4px)}
+#tela h1{font-weight:200;font-size:clamp(34px,7vw,72px);letter-spacing:.12em;margin:0}
+#tela p{margin:0;color:#9aa5d6;font-weight:300;max-width:34ch}
+#tela .btn{margin-top:1rem;font:400 .78rem ui-monospace,Consolas,monospace;letter-spacing:.2em;text-transform:uppercase;padding:.85rem 1.4rem;border:1px solid #fff3;border-radius:6px;background:#ffffff0d}
+</style>
+</head>
+<body>
+<div class="hud"><div>pontos<b id="pts">0</b></div><div id="vidas">♥ ♥ ♥</div><div style="text-align:right">recorde<b id="rec">0</b></div></div>
+<div id="tela"><h1 id="titulo">NAVE ESTELAR</h1><p id="msg">Desvie dos asteroides e atravesse os anéis. Mova o mouse ou o dedo, ou use as setas / WASD.</p><div class="btn">Clique para jogar</div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const W=()=>innerWidth,H=()=>innerHeight;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x070818);scene.fog=new THREE.Fog(0x070818,40,170);
+const camera=new THREE.PerspectiveCamera(70,W()/H(),.1,300);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(W(),H());document.body.prepend(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x9db4ff,0x2a1450,1.1));
+const sol=new THREE.DirectionalLight(0xffc99a,2.2);sol.position.set(6,8,4);scene.add(sol);
+const luz2=new THREE.PointLight(0xb79cff,60,40);luz2.position.set(-6,-2,-4);scene.add(luz2);
+
+// nave
+const nave=new THREE.Group();
+const casco=new THREE.Mesh(new THREE.ConeGeometry(.45,2.2,6),new THREE.MeshStandardMaterial({color:0xdfe6ff,metalness:.6,roughness:.3,flatShading:true}));casco.rotation.x=-Math.PI/2;nave.add(casco);
+const asaM=new THREE.MeshStandardMaterial({color:0x6f86ff,metalness:.5,roughness:.4,flatShading:true});
+for(const s of[-1,1]){const a=new THREE.Mesh(new THREE.BoxGeometry(1.5,.08,.9),asaM);a.position.set(s*.95,0,.5);a.rotation.z=s*-.12;nave.add(a);
+  const ponta=new THREE.Mesh(new THREE.BoxGeometry(.08,.4,.7),new THREE.MeshStandardMaterial({color:0xff7a9c,emissive:0xff3d6e,emissiveIntensity:.8}));ponta.position.set(s*1.65,0,.5);nave.add(ponta)}
+const fogo=new THREE.Mesh(new THREE.ConeGeometry(.28,1.4,10),new THREE.MeshBasicMaterial({color:0x7fd0ff}));fogo.rotation.x=Math.PI/2;fogo.position.z=1.7;nave.add(fogo);
+const luzMotor=new THREE.PointLight(0x7fd0ff,14,9);luzMotor.position.z=2.2;nave.add(luzMotor);
+nave.scale.setScalar(1.35);scene.add(nave);
+
+// estrelas que correm
+const NE=900,ep=new Float32Array(NE*3);
+for(let i=0;i<NE;i++){ep[i*3]=(Math.random()-.5)*160;ep[i*3+1]=(Math.random()-.5)*100;ep[i*3+2]=-Math.random()*200}
+const eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.BufferAttribute(ep,3));
+const estrelas=new THREE.Points(eg,new THREE.PointsMaterial({color:0xcfd8ff,size:.35,transparent:true,opacity:.9}));scene.add(estrelas);
+
+// asteroides e anéis (reciclados)
+const LIM={x:11,y:6.5};
+const astG=new THREE.IcosahedronGeometry(1,1);
+const astM=[0x8b7aa8,0x6e8ab0,0xa08e7a].map(c=>new THREE.MeshStandardMaterial({color:c,flatShading:true,roughness:.9}));
+const ast=[];
+for(let i=0;i<26;i++){const m=new THREE.Mesh(astG,astM[i%3]);m.userData={r:0,rot:new THREE.Vector3(Math.random(),Math.random(),Math.random()).multiplyScalar(.8)};scene.add(m);ast.push(m);resetar(m,true)}
+const aneis=[];
+const aG=new THREE.TorusGeometry(1.6,.14,10,32),aM=new THREE.MeshBasicMaterial({color:0x6fe0b4});
+for(let i=0;i<4;i++){const m=new THREE.Mesh(aG,aM);scene.add(m);aneis.push(m);resetarAnel(m,true)}
+function resetar(m,inicio){const r=.7+Math.random()*1.7;m.userData.r=r;m.scale.setScalar(r);
+  m.position.set((Math.random()*2-1)*LIM.x*1.15,(Math.random()*2-1)*LIM.y*1.15,-(inicio?20+Math.random()*180:150+Math.random()*60))}
+function resetarAnel(m,inicio){m.position.set((Math.random()*2-1)*LIM.x*.8,(Math.random()*2-1)*LIM.y*.8,-(inicio?40+Math.random()*160:160+Math.random()*80))}
+
+// estado
+let estado='parado',pontos=0,vidas=3,vel=40,alvo={x:0,y:0},pos={x:0,y:0},inv=0,shake=0,melhor=+localStorage.nave||0;
+const elP=document.getElementById('pts'),elV=document.getElementById('vidas'),elR=document.getElementById('rec'),tela=document.getElementById('tela');
+elR.textContent=melhor;
+function hud(){elP.textContent=Math.floor(pontos);elV.textContent=vidas>0?Array(vidas).fill('♥').join(' '):'—'}
+function comecar(){pontos=0;vidas=3;vel=40;inv=0;estado='jogo';tela.style.display='none';hud();ast.forEach(m=>resetar(m,true));aneis.forEach(m=>resetarAnel(m,true))}
+function fim(){estado='fim';if(pontos>melhor){melhor=Math.floor(pontos);localStorage.nave=melhor;elR.textContent=melhor}
+  document.getElementById('titulo').textContent='FIM DE JOGO';document.getElementById('msg').textContent='Você fez '+Math.floor(pontos)+' pontos. Recorde: '+melhor+'.';tela.style.display='flex'}
+tela.addEventListener('click',comecar);
+addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&estado!=='jogo')comecar();teclas[e.code]=true});
+addEventListener('keyup',e=>teclas[e.code]=false);
+const teclas={};
+function mover(cx,cy){alvo.x=(cx/W()-.5)*2*LIM.x;alvo.y=-(cy/H()-.5)*2*LIM.y}
+addEventListener('pointermove',e=>mover(e.clientX,e.clientY));
+addEventListener('touchmove',e=>{const t=e.touches[0];mover(t.clientX,t.clientY)},{passive:true});
+addEventListener('resize',()=>{camera.aspect=W()/H();camera.updateProjectionMatrix();renderer.setSize(W(),H())});
+
+const clock=new THREE.Clock();
+(function loop(){
+  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+  const andando=estado==='jogo';
+  const v=andando?vel:18;
+  if(andando){
+    vel=Math.min(95,vel+dt*1.1);pontos+=dt*vel*.12;
+    const ax=(teclas.ArrowRight||teclas.KeyD?1:0)-(teclas.ArrowLeft||teclas.KeyA?1:0),ay=(teclas.ArrowUp||teclas.KeyW?1:0)-(teclas.ArrowDown||teclas.KeyS?1:0);
+    if(ax||ay){alvo.x=THREE.MathUtils.clamp(alvo.x+ax*dt*22,-LIM.x,LIM.x);alvo.y=THREE.MathUtils.clamp(alvo.y+ay*dt*16,-LIM.y,LIM.y)}
+    inv=Math.max(0,inv-dt);
+  }
+  pos.x+=(alvo.x-pos.x)*Math.min(1,dt*7);pos.y+=(alvo.y-pos.y)*Math.min(1,dt*7);
+  nave.position.set(pos.x,pos.y,0);
+  nave.rotation.z=-(alvo.x-pos.x)*.18;nave.rotation.x=(alvo.y-pos.y)*.08;nave.rotation.y=-(alvo.x-pos.x)*.06;
+  nave.visible=inv<=0||Math.floor(t*14)%2===0;
+  fogo.scale.set(1,.8+Math.random()*.5,1);luzMotor.intensity=10+Math.random()*8;
+  shake=Math.max(0,shake-dt*2.5);
+  camera.position.set(pos.x*.55+(Math.random()-.5)*shake,pos.y*.5+2.2+(Math.random()-.5)*shake,9);camera.lookAt(pos.x*.3,pos.y*.3,-20);
+  // mundo
+  const pe=eg.attributes.position.array;
+  for(let i=0;i<NE;i++){pe[i*3+2]+=v*dt*1.1;if(pe[i*3+2]>10){pe[i*3+2]=-200;pe[i*3]=(Math.random()-.5)*160;pe[i*3+1]=(Math.random()-.5)*100}}
+  eg.attributes.position.needsUpdate=true;
+  for(const m of ast){
+    m.position.z+=v*dt;m.rotation.x+=m.userData.rot.x*dt;m.rotation.y+=m.userData.rot.y*dt;
+    if(m.position.z>12)resetar(m,false);
+    if(andando&&inv<=0&&m.position.z>-1.6&&m.position.z<1.6){
+      const dx=m.position.x-pos.x,dy=m.position.y-pos.y;
+      if(Math.hypot(dx,dy)<m.userData.r+.75){vidas--;inv=1.6;shake=1.2;hud();resetar(m,false);if(vidas<=0)fim()}
+    }
+  }
+  for(const m of aneis){
+    m.position.z+=v*dt;m.rotation.z+=dt*1.5;m.rotation.y=Math.sin(t*2+m.position.x)*.3;
+    if(m.position.z>12)resetarAnel(m,false);
+    if(andando&&m.position.z>-1.2&&m.position.z<1.2&&Math.hypot(m.position.x-pos.x,m.position.y-pos.y)<1.9){pontos+=25;hud();resetarAnel(m,false)}
+  }
+  if(andando)hud();
+  renderer.render(scene,camera);requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -60,6 +60,8 @@ h2{font-size:clamp(28px,3.6vw,44px);font-weight:200;letter-spacing:-.01em;margin
 .card p{color:var(--mut);font-size:.93rem}
 .tags{margin-top:1.4rem;font:300 .7rem var(--mono);letter-spacing:.06em;color:color-mix(in srgb,var(--fg) 70%,transparent)}
 /* LANTERNA */
+.src{margin-top:1rem;font:300 .68rem var(--mono);letter-spacing:.04em;color:var(--mut);line-height:1.6}.src a{color:var(--acc);text-decoration:none}.src a:hover{text-decoration:underline}
+.open{display:inline-block;margin-top:1.1rem;font:400 .7rem var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--fg);text-decoration:none;border-bottom:1px solid var(--line);padding-bottom:.2rem}.open:hover{border-color:var(--acc)}
 .torch{position:relative;height:320px;cursor:none;--x:50%;--y:50%;--r:0px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden}
 .torch .l{position:absolute;inset:0;padding:clamp(20px,4vw,44px) 0;display:flex;flex-direction:column;justify-content:center;gap:.4rem}
 .torch .a{font-size:clamp(24px,4vw,46px);font-weight:200;color:var(--ta);letter-spacing:-.01em}
@@ -103,8 +105,15 @@ footer a:hover{text-decoration:underline}
   <div class="grid" id="grid"></div>
 </section>
 
+<section id="laboratorio">
+  <span class="kick">02 — Laboratório</span>
+  <h2>Experimentos com IA</h2>
+  <p class="sub">Ideias que vi em vídeos e refiz do meu jeito, uma por vez. Cada uma cita a fonte e abre ao vivo.</p>
+  <div class="grid" id="labs"></div>
+</section>
+
 <section id="por-dentro">
-  <span class="kick">02 — Por dentro</span>
+  <span class="kick">03 — Por dentro</span>
   <h2>Como eu trabalho</h2>
   <p class="sub">Passe o mouse (ou o dedo) para acender a lanterna.</p>
   <div class="torch" id="torch">
@@ -124,6 +133,7 @@ footer a:hover{text-decoration:underline}
 </footer>
 
 <script src="projetos.js"></script>
+<script src="labs.js"></script>
 <script>
 (()=>{
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -163,6 +173,20 @@ PROJETOS.forEach((p,i)=>{
   c.querySelector('h3').textContent=p.titulo;c.querySelector('p').textContent=p.texto;
   c.querySelector('.tags').textContent=p.tags.join('  ·  ');
   grid.append(c);
+});
+// laboratório
+const lg=document.getElementById('labs');
+(window.LABS||[]).forEach((l,i)=>{
+  const c=document.createElement('article');c.className='card';
+  c.innerHTML=`<div class="top"><span class="d"></span><span class="st"></span></div><h3></h3><p></p><div class="tags"></div><div class="src"></div><a class="open" target="_blank" rel="noopener">Abrir ao vivo ↗</a>`;
+  c.querySelector('.d').textContent=l.data.split('-').reverse().join('/');
+  c.querySelector('.st').textContent='ao vivo';
+  c.querySelector('h3').textContent=l.titulo;c.querySelector('p').textContent=l.texto;
+  c.querySelector('.tags').textContent=l.tags.join('  ·  ');
+  c.querySelector('.open').href=l.url;
+  const sr=c.querySelector('.src');sr.append('inspirado em: ');
+  l.fontes.forEach(([n,u],j)=>{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.textContent=n;if(j)sr.append(' · ');sr.append(a)});
+  lg.append(c);
 });
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});
 document.querySelectorAll('.card').forEach((c,i)=>{c.style.transitionDelay=(i%3)*80+'ms';io.observe(c)});

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Partículas 3D controladas pela mão</title>
+<style>
+html,body{margin:0;height:100%;background:#05060f;overflow:hidden;font-family:Outfit,"Segoe UI",system-ui,sans-serif;color:#e8ecff}
+canvas{display:block}
+#ui{position:fixed;left:20px;top:18px;z-index:5;max-width:340px;line-height:1.5;font-weight:300}
+#ui h1{font-size:1.05rem;font-weight:400;margin:0 0 .3rem;letter-spacing:.02em}
+#ui p{margin:.2rem 0;font-size:.82rem;color:#9aa5d6}
+#ui b{color:#bcd0ff;font-weight:500}
+#st{font:300 .72rem ui-monospace,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:#7ee2ae;margin-top:.6rem}
+#cam{position:fixed;right:16px;bottom:16px;width:200px;border-radius:10px;border:1px solid #fff2;transform:scaleX(-1);opacity:.85;display:none;z-index:5}
+button{all:unset;cursor:pointer;margin-top:.7rem;font:400 .72rem ui-monospace,Consolas,monospace;letter-spacing:.18em;text-transform:uppercase;padding:.7rem 1rem;border:1px solid #fff3;border-radius:6px;background:#ffffff0d;color:#fff}
+button:hover{border-color:#9db4ff;box-shadow:0 0 24px #9db4ff44}
+#shapes{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:8px;z-index:5}
+#shapes span{font:300 .7rem ui-monospace,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;padding:.45rem .8rem;border-radius:6px;border:1px solid #fff2;color:#9aa5d6}
+#shapes span.on{border-color:#9db4ff;color:#fff;background:#9db4ff22}
+</style>
+</head>
+<body>
+<div id="ui">
+  <h1>Partículas 3D controladas pela mão</h1>
+  <p><b>Mão aberta</b> expande · <b>mão fechada</b> contrai · <b>pinça</b> troca a forma · mexa a mão para girar.</p>
+  <p>Sem câmera? Use o mouse: mova para girar, role para expandir, clique para trocar a forma.</p>
+  <button id="go">Ativar câmera</button>
+  <div id="st">modo mouse</div>
+</div>
+<video id="cam" playsinline muted></video>
+<div id="shapes"></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const N=22000, NOMES=['Esfera','Toro','Galáxia','Coração'];
+const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x05060f,.06);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,100);camera.position.z=7;
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+document.body.prepend(renderer.domElement);
+
+// formas-alvo
+const rnd=()=>Math.random();
+function forma(i){
+  const t=[];
+  for(let k=0;k<N;k++){
+    let x,y,z;
+    if(i===0){const u=rnd()*2-1,a=rnd()*6.283,r=Math.sqrt(1-u*u);x=r*Math.cos(a);y=u;z=r*Math.sin(a);x*=2.2;y*=2.2;z*=2.2}
+    else if(i===1){const a=rnd()*6.283,b=rnd()*6.283,R=1.8,r=.7;x=(R+r*Math.cos(b))*Math.cos(a);y=r*Math.sin(b)*1.2;z=(R+r*Math.cos(b))*Math.sin(a)}
+    else if(i===2){const arm=k%3,rad=Math.pow(rnd(),.6)*3.4,ang=rad*1.6+arm*2.094+(rnd()-.5)*.5;x=Math.cos(ang)*rad;z=Math.sin(ang)*rad;y=(rnd()-.5)*.35*(4-rad)}
+    else{const a=rnd()*6.283,s=Math.pow(rnd(),.4);const px=16*Math.pow(Math.sin(a),3),py=13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a);x=px*.14*s;y=py*.14*s;z=(rnd()-.5)*.9*s}
+    t.push(x,y,z);
+  }
+  return new Float32Array(t);
+}
+const alvos=[0,1,2,3].map(forma);
+const pos=new Float32Array(alvos[0]),cor=new Float32Array(N*3),base=new Float32Array(N);
+for(let i=0;i<N;i++)base[i]=rnd();
+const g=new THREE.BufferGeometry();
+g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+g.setAttribute('color',new THREE.BufferAttribute(cor,3));
+const m=new THREE.PointsMaterial({size:.026,vertexColors:true,transparent:true,opacity:.6,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true});
+const pts=new THREE.Points(g,m);scene.add(pts);
+
+// estado controlado pela mão
+let formaAtual=0,abertura=.5,aberturaSuave=.5,rotX=0,rotY=0,alvoRX=0,alvoRY=0,pinchAntes=false,modo='mouse';
+const sh=document.getElementById('shapes');
+NOMES.forEach((n,i)=>{const s=document.createElement('span');s.textContent=n;sh.append(s)});
+const marca=()=>[...sh.children].forEach((s,i)=>s.classList.toggle('on',i===formaAtual));marca();
+const trocar=()=>{formaAtual=(formaAtual+1)%alvos.length;marca()};
+
+// mouse (alternativa sem câmera)
+addEventListener('pointermove',e=>{if(modo==='mouse'){alvoRY=(e.clientX/innerWidth-.5)*3;alvoRX=(e.clientY/innerHeight-.5)*2}});
+addEventListener('wheel',e=>{if(modo==='mouse')abertura=Math.min(1,Math.max(0,abertura-e.deltaY*.0008))});
+addEventListener('click',e=>{if(e.target.id!=='go'&&modo==='mouse')trocar()});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+
+// mão via MediaPipe
+const st=document.getElementById('st'),vid=document.getElementById('cam');
+document.getElementById('go').onclick=async e=>{
+  e.target.textContent='Carregando…';
+  try{
+    const {HandLandmarker,FilesetResolver}=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+    const fs=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+    const hl=await HandLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:1});
+    vid.srcObject=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480}});await vid.play();vid.style.display='block';
+    modo='mao';e.target.style.display='none';st.textContent='modo mão · mostre a mão';
+    let ult=-1;
+    (function ler(){
+      if(vid.currentTime!==ult){ult=vid.currentTime;
+        const r=hl.detectForVideo(vid,performance.now());
+        if(r.landmarks&&r.landmarks[0]){
+          const L=r.landmarks[0],d=(a,b)=>Math.hypot(L[a].x-L[b].x,L[a].y-L[b].y);
+          const palma=d(0,9)||.1;
+          const aberta=(d(8,0)+d(12,0)+d(16,0)+d(20,0))/4/palma; // ~1.0 fechada, ~2.0 aberta
+          abertura=Math.min(1,Math.max(0,(aberta-1.1)/.9));
+          const pinca=d(4,8)/palma<.35;
+          if(pinca&&!pinchAntes)trocar();pinchAntes=pinca;
+          alvoRY=-(L[9].x-.5)*5;alvoRX=(L[9].y-.5)*3.5;
+          st.textContent=pinca?'pinça · trocando forma':'mão detectada';
+        }else st.textContent='procurando a mão…';
+      }
+      requestAnimationFrame(ler);
+    })();
+  }catch(err){st.textContent='câmera indisponível · modo mouse';e.target.textContent='Tentar de novo';console.warn(err)}
+};
+
+const c=new THREE.Color(),clock=new THREE.Clock();
+(function loop(){
+  const t=clock.getElapsedTime();
+  aberturaSuave+=(abertura-aberturaSuave)*.08;
+  rotX+=(alvoRX-rotX)*.06;rotY+=(alvoRY-rotY)*.06;
+  pts.rotation.x=rotX+.5;pts.rotation.y=rotY+t*.08;
+  const k=.35+aberturaSuave*1.35, alvo=alvos[formaAtual], p=g.attributes.position.array, cl=g.attributes.color.array;
+  for(let i=0,j=0;i<N;i++,j+=3){
+    const b=base[i],ruido=Math.sin(t*1.2+b*40)*.03*(1+aberturaSuave*3);
+    p[j]+=(alvo[j]*k+ruido-p[j])*.045;
+    p[j+1]+=(alvo[j+1]*k+Math.cos(t*1.1+b*30)*.03-p[j+1])*.045;
+    p[j+2]+=(alvo[j+2]*k+ruido-p[j+2])*.045;
+    const r=Math.hypot(p[j],p[j+1],p[j+2]);
+    c.setHSL(.58+Math.min(r*.06,.28)+aberturaSuave*.08+Math.sin(t*.3)*.04,.85,.38+Math.min(r*.03,.14));
+    cl[j]=c.r;cl[j+1]=c.g;cl[j+2]=c.b;
+  }
+  g.attributes.position.needsUpdate=true;g.attributes.color.needsUpdate=true;
+  renderer.render(scene,camera);requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
