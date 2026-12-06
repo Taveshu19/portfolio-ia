@@ -1,4 +1,5 @@
 ---
+linear: GUS-113
 tipo: tarefa
 status: backlog
 prioridade: normal
