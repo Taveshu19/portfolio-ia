@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contas a pagar em 3D</title>
+<style>
+html,body{margin:0;height:100%;background:#070a18;overflow:hidden;font-family:Outfit,"Segoe UI",system-ui,sans-serif;color:#e8ecff}
+canvas{display:block}
+#p{position:fixed;left:16px;top:16px;width:270px;padding:16px;border-radius:12px;background:#0b1024cc;backdrop-filter:blur(10px);border:1px solid #fff2;z-index:5}
+h1{font-size:1rem;font-weight:400;margin:0 0 .2rem}.s{font-size:.72rem;color:#9aa5d6;margin-bottom:.8rem;line-height:1.4}
+.k{font:300 .68rem ui-monospace,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:#9aa5d6}
+#tot{font-size:1.9rem;font-weight:200;margin:.1rem 0 .3rem}
+.f{display:flex;flex-wrap:wrap;gap:6px;margin-top:.6rem}
+button{all:unset;cursor:pointer;font:400 .66rem ui-monospace,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;padding:.5rem .7rem;border:1px solid #fff3;border-radius:6px;background:#ffffff0d}
+button.on{border-color:#7fb0ff;background:#7fb0ff22}
+.lg{display:flex;gap:12px;margin-top:.8rem;font-size:.72rem;color:#9aa5d6}.lg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+#tip{position:fixed;pointer-events:none;z-index:9;display:none;padding:.5rem .7rem;border-radius:8px;background:#0b1024ee;border:1px solid #fff3;font-size:.78rem;line-height:1.4}
+.n{font-size:.66rem;color:#7d88b8;margin-top:.8rem;line-height:1.4}
+@media(max-width:700px){#p{width:auto;right:16px}}
+</style></head>
+<body>
+<div id="p">
+  <h1>Contas a pagar em 3D</h1>
+  <div class="s">Cada coluna é um fornecedor em um mês. Altura = valor. Passe o mouse para ver os detalhes, arraste para girar.</div>
+  <div class="k">valor exibido</div><div id="tot">R$ 0</div>
+  <div class="f" id="f"></div>
+  <div class="lg"><span><i style="background:#ffb454"></i>pendente</span><span><i style="background:#7fb0ff"></i>aprovada</span><span><i style="background:#6fe0b4"></i>paga</span></div>
+  <div class="n">Dados fictícios gerados no navegador. Na versão real os números vêm do banco (Supabase).</div>
+</div>
+<div id="tip"></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const FORN=['Alfa Insumos','Beta Logística','Gama Energia','Delta Serviços','Ômega Aço','Sigma TI','Kappa Locações','Zeta Gráfica'];
+const MES=['Jul','Ago','Set','Out','Nov','Dez'];
+const ST=['pendente','aprovada','paga'],COR=[0xffb454,0x7fb0ff,0x6fe0b4];
+let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+const dados=[];FORN.forEach((f,i)=>MES.forEach((m,j)=>{const base=(8+rnd()*60)*(1+(i%3)*.4);const parts=[0,0,0];const n=3+Math.floor(rnd()*9);
+  for(let k=0;k<n;k++){const v=base/n*(.5+rnd());const antigo=j<4;const st=antigo?(rnd()<.85?2:1):(rnd()<.35?2:(rnd()<.6?1:0));parts[st]+=v}
+  dados.push({i,j,f,m,parts,n})}));
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x070a18);scene.fog=new THREE.Fog(0x070a18,30,70);
+const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,200);camera.position.set(13,11,15);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);document.body.prepend(renderer.domElement);
+const ctl=new OrbitControls(camera,renderer.domElement);ctl.enableDamping=true;ctl.target.set(0,2.2,0);ctl.maxPolarAngle=1.5;ctl.autoRotate=true;ctl.autoRotateSpeed=.5;
+renderer.domElement.addEventListener('pointerdown',()=>ctl.autoRotate=false);
+scene.add(new THREE.HemisphereLight(0xaac0ff,0x151a30,1.4));const sol=new THREE.DirectionalLight(0xffffff,2);sol.position.set(8,14,6);scene.add(sol);
+const grade=new THREE.GridHelper(30,30,0x2a3560,0x182040);grade.position.y=0;scene.add(grade);
+// rótulos
+function rot(txt,cor='#9aa5d6'){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.font='300 28px Outfit,Segoe UI,sans-serif';g.fillStyle=cor;g.textAlign='center';g.fillText(txt,128,40);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));sp.scale.set(2.4,.6,1);return sp}
+const DX=1.5,DZ=1.5,ox=-(FORN.length-1)*DX/2,oz=-(MES.length-1)*DZ/2;
+FORN.forEach((f,i)=>{const r=rot(f);r.position.set(ox+i*DX,.05,oz-1.4);scene.add(r)});
+MES.forEach((m,j)=>{const r=rot(m);r.position.set(ox-1.9,.05,oz+j*DZ);scene.add(r)});
+// colunas (empilhadas por status)
+const geo=new THREE.BoxGeometry(1,1,1);geo.translate(0,.5,0);
+const mats=COR.map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.45,metalness:.1}));
+const barras=dados.map(d=>{const g=new THREE.Group();g.position.set(ox+d.i*DX,0,oz+d.j*DZ);
+  const m=[0,1,2].map(k=>{const b=new THREE.Mesh(geo,mats[k]);b.scale.set(1,.001,1);b.userData=d;g.add(b);return b});scene.add(g);return {d,m,h:[0,0,0],alvo:[0,0,0]}});
+const K=.045;let filtro='todas';
+function aplicar(){let total=0;barras.forEach(b=>{b.alvo=b.d.parts.map((v,k)=>(filtro==='todas'||filtro===ST[k])?v:0);total+=b.alvo.reduce((a,c)=>a+c,0)});
+  document.getElementById('tot').textContent='R$ '+Math.round(total*1000).toLocaleString('pt-BR')}
+aplicar();
+const fb=document.getElementById('f');
+['todas',...ST].forEach(n=>{const b=document.createElement('button');b.textContent=n;if(n===filtro)b.classList.add('on');b.onclick=()=>{filtro=n;[...fb.children].forEach(x=>x.classList.toggle('on',x===b));aplicar()};fb.append(b)});
+// hover
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),tip=document.getElementById('tip');let sel=null;
+addEventListener('pointermove',e=>{mouse.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mouse,camera);
+  const hit=ray.intersectObjects(barras.flatMap(b=>b.m).filter(x=>x.visible))[0];
+  if(hit){sel=hit.object.userData;const d=sel;tip.style.display='block';tip.style.left=e.clientX+14+'px';tip.style.top=e.clientY+14+'px';
+    tip.innerHTML=`<b>${d.f}</b> · ${d.m}<br>${d.n} notas<br>`+d.parts.map((v,k)=>`${ST[k]}: R$ ${Math.round(v*1000).toLocaleString('pt-BR')}`).join('<br>')}else{sel=null;tip.style.display='none'}});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+(function loop(){
+  barras.forEach(b=>{let y=0;b.m.forEach((m,k)=>{b.h[k]+=(b.alvo[k]-b.h[k])*.08;const h=b.h[k]*K;m.visible=h>.004;m.scale.set(1.0,Math.max(h,.001),1.0);m.position.y=y;y+=h;
+    m.material.emissive.setHex(sel===b.d?0x333333:0)});});
+  ctl.update();renderer.render(scene,camera);requestAnimationFrame(loop);
+})();
+</script></body></html>

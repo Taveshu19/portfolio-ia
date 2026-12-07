@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Esteira 3D de notas fiscais</title>
+<style>
+html,body{margin:0;height:100%;background:#070a18;overflow:hidden;font-family:Outfit,"Segoe UI",system-ui,sans-serif;color:#e8ecff}
+canvas{display:block}
+#p{position:fixed;left:16px;top:16px;width:270px;padding:16px;border-radius:12px;background:#0b1024cc;backdrop-filter:blur(10px);border:1px solid #fff2;z-index:5}
+h1{font-size:1rem;font-weight:400;margin:0 0 .2rem}.s{font-size:.72rem;color:#9aa5d6;margin-bottom:.8rem;line-height:1.4}
+.k{font:300 .66rem ui-monospace,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:#9aa5d6}
+.c{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:.6rem 0}.c div{background:#ffffff0a;border-radius:8px;padding:.5rem .6rem}.c b{display:block;font-size:1.4rem;font-weight:300}
+button{all:unset;cursor:pointer;font:400 .66rem ui-monospace,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;padding:.55rem .75rem;border:1px solid #fff3;border-radius:6px;background:#ffffff0d;margin:.3rem .3rem 0 0}
+button:hover{border-color:#7fb0ff}
+input[type=range]{width:100%;accent-color:#7fb0ff}
+.n{font-size:.66rem;color:#7d88b8;margin-top:.8rem;line-height:1.4}
+@media(max-width:700px){#p{width:auto;right:16px}}
+</style></head>
+<body>
+<div id="p">
+  <h1>Esteira 3D de notas fiscais</h1>
+  <div class="s">Simula o caminho de cada nota: e-mail, leitura com IA, conferência, aprovação e escrituração. Notas com divergência saem da esteira e vão para revisão humana.</div>
+  <div class="c"><div><span class="k">processadas</span><b id="ok">0</b></div><div><span class="k">em revisão</span><b id="rev" style="color:#ff8a9c">0</b></div></div>
+  <span class="k">velocidade</span><input type="range" id="vel" min="0.3" max="3" step=".1" value="1">
+  <span class="k">taxa de divergência: <span id="tx">12</span>%</span><input type="range" id="div" min="0" max="50" value="12">
+  <button id="err">Enviar nota com erro</button><button id="pa">Pausar</button>
+  <div class="n">Simulação ilustrativa. Na plataforma real, a conferência checa CNPJ, valor, linha digitável do boleto e campos incertos da IA.</div>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x070a18);scene.fog=new THREE.Fog(0x070a18,25,60);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);camera.position.set(5,9,17);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);document.body.prepend(renderer.domElement);
+const ctl=new OrbitControls(camera,renderer.domElement);ctl.enableDamping=true;ctl.target.set(2.5,.5,0);ctl.maxPolarAngle=1.45;
+scene.add(new THREE.HemisphereLight(0xaac0ff,0x151a30,1.2));const sol=new THREE.DirectionalLight(0xffffff,2.2);sol.position.set(6,12,8);scene.add(sol);
+const piso=new THREE.Mesh(new THREE.PlaneGeometry(60,30),new THREE.MeshStandardMaterial({color:0x0d1226,roughness:.9}));piso.rotation.x=-Math.PI/2;piso.position.y=-.4;scene.add(piso);
+scene.add(new THREE.GridHelper(60,60,0x1a2350,0x111836)).position.y=-.39;
+function rot(txt,cor='#cfd8ff',w=3.4){const c=document.createElement('canvas');c.width=512;c.height=96;const g=c.getContext('2d');g.font='400 38px Outfit,Segoe UI,sans-serif';g.fillStyle=cor;g.textAlign='center';g.fillText(txt,256,58);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));sp.scale.set(w,w*96/512,1);return sp}
+// esteira
+const X0=-9,X1=11,Y=0;
+const correia=new THREE.Mesh(new THREE.BoxGeometry(X1-X0+2,.3,2),new THREE.MeshStandardMaterial({color:0x1b2347,roughness:.6}));correia.position.set((X0+X1)/2,Y-.2,0);scene.add(correia);
+const listras=[];for(let i=0;i<40;i++){const l=new THREE.Mesh(new THREE.BoxGeometry(.12,.02,1.7),new THREE.MeshBasicMaterial({color:0x2c3a78}));l.position.set(X0-1+i*.55,Y-.03,0);scene.add(l);listras.push(l)}
+const EST=[{n:'E-mail',x:-7},{n:'Leitura com IA',x:-2.6},{n:'Conferência',x:1.8},{n:'Aprovação',x:6.2},{n:'Escrituração',x:10}];
+const cores=[0x6fb3ff,0xb79cff,0xffb454,0x7fe0c0,0x6fe0b4];
+EST.forEach((e,i)=>{const pt=new THREE.Mesh(new THREE.BoxGeometry(.25,2.6,.25),new THREE.MeshStandardMaterial({color:cores[i],emissive:cores[i],emissiveIntensity:.4}));pt.position.set(e.x-.9,1.1,1.2);const pt2=pt.clone();pt2.position.z=-1.2;
+  const topo=new THREE.Mesh(new THREE.BoxGeometry(.25,.25,2.65),pt.material);topo.position.set(e.x-.9,2.4,0);scene.add(pt,pt2,topo);
+  const r=rot(e.n,'#'+cores[i].toString(16).padStart(6,'0'));r.position.set(e.x-.9,3.3,0);scene.add(r)});
+// feixe de leitura
+const feixe=new THREE.Mesh(new THREE.PlaneGeometry(.06,2.4),new THREE.MeshBasicMaterial({color:0xb79cff,transparent:true,opacity:.9,side:THREE.DoubleSide}));feixe.position.set(EST[1].x-.9,1.2,0);feixe.rotation.y=Math.PI/2;scene.add(feixe);
+// caixa de revisão
+const rev=new THREE.Mesh(new THREE.BoxGeometry(2.6,.5,2.6),new THREE.MeshStandardMaterial({color:0x5a1f32,emissive:0xff4d6d,emissiveIntensity:.25}));rev.position.set(EST[2].x+.8,-.1,-4.2);scene.add(rev);
+const rr=rot('Revisão humana','#ff8a9c',3);rr.position.set(EST[2].x+.8,1.2,-4.2);scene.add(rr);
+const gm=new THREE.MeshStandardMaterial({color:0x2f6a55,roughness:.5});const fim=new THREE.Mesh(new THREE.BoxGeometry(2.6,.5,2.6),gm);fim.position.set(EST[4].x+1.2,-.1,-4.2);scene.add(fim);
+// notas
+const geo=new THREE.BoxGeometry(1,.14,.75);
+const notas=[];let ok=0,nrev=0,t0=0,forcar=false,pausa=false,tid=1;
+const elOk=document.getElementById('ok'),elRev=document.getElementById('rev');
+function nova(erro){const err=erro||Math.random()<(+document.getElementById('div').value/100);
+  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0xdfe6ff,emissive:0x112244,roughness:.5}));m.position.set(X0,Y+.15,0);scene.add(m);
+  const faixa=new THREE.Mesh(new THREE.BoxGeometry(.5,.02,.08),new THREE.MeshBasicMaterial({color:0x445}));faixa.position.set(0,.08,.15);m.add(faixa);
+  notas.push({m,err,fase:0,esp:0,mat:m.material,faixa})}
+document.getElementById('err').onclick=()=>nova(true);
+document.getElementById('pa').onclick=e=>{pausa=!pausa;e.target.textContent=pausa?'Continuar':'Pausar'};
+document.getElementById('div').oninput=e=>document.getElementById('tx').textContent=e.target.value;
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+const clock=new THREE.Clock();let acum=0;
+(function loop(){
+  let dt=Math.min(clock.getDelta(),.05);const t=clock.elapsedTime;
+  if(!pausa){dt*=+document.getElementById('vel').value;acum+=dt;if(acum>1.15){acum=0;nova(false)}
+    listras.forEach(l=>{l.position.x+=dt*2.2;if(l.position.x>X1+1)l.position.x-=40*.55});
+    for(let i=notas.length-1;i>=0;i--){const n=notas[i];const m=n.m;
+      if(n.fase===0){ // andando
+        m.position.x+=dt*2.2;
+        if(Math.abs(m.position.x-(EST[1].x-.9))<.08){n.faixa.material.color.setHex(0xb79cff)}
+        if(m.position.x>EST[2].x-.9&&n.err){n.fase=1;n.mat.color.setHex(0xff6b81);n.mat.emissive.setHex(0x661122)} // conferência acha erro
+        else if(m.position.x>EST[3].x-.9&&!n.err){n.fase=2;n.esp=0;n.mat.color.setHex(0xbffbe0)}
+      }else if(n.fase===1){ // desvia para revisão
+        m.position.z-=dt*2.6;m.position.x+=dt*.5;m.rotation.y+=dt*2;if(m.position.z<-3.9){nrev++;elRev.textContent=nrev;scene.remove(m);notas.splice(i,1)}
+      }else if(n.fase===2){ // aprovação (pausa) e segue
+        n.esp+=dt;m.position.y=Y+.15+Math.sin(n.esp*8)*.05;if(n.esp>.7){n.fase=3}
+      }else if(n.fase===3){m.position.x+=dt*2.2;if(m.position.x>EST[4].x){n.fase=4}}
+      else if(n.fase===4){ // escriturada: sai para a caixa final
+        m.position.z-=dt*2.6;m.position.x+=dt*.4;if(m.position.z<-3.9){ok++;elOk.textContent=ok;scene.remove(m);notas.splice(i,1)}}
+    }}
+  feixe.position.y=1.2+Math.sin(t*5)*.9;feixe.visible=!pausa;
+  ctl.update();renderer.render(scene,camera);requestAnimationFrame(loop);
+})();
+</script></body></html>

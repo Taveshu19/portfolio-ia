@@ -59,6 +59,28 @@ h2{font-size:clamp(28px,3.6vw,44px);font-weight:200;letter-spacing:-.01em;margin
 .card h3{font-size:1.2rem;font-weight:400;margin-bottom:.55rem;letter-spacing:0}
 .card p{color:var(--mut);font-size:.93rem}
 .tags{margin-top:1.4rem;font:300 .7rem var(--mono);letter-spacing:.06em;color:color-mix(in srgb,var(--fg) 70%,transparent)}
+
+.card{font:inherit;color:inherit;text-align:left;cursor:pointer;border:0;display:block;width:100%}
+.card .go{display:inline-block;margin-top:1.2rem;font:400 .68rem var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--acc);transition:letter-spacing .3s}
+.card:hover .go{letter-spacing:.24em}
+.cat{color:var(--acc)}
+#painel{position:fixed;inset:0;z-index:100;background:rgba(3,4,12,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:none;overflow:auto}
+#painel.on{display:block;animation:fade .25s}
+@keyframes fade{from{opacity:0}}
+.pbox{max-width:1000px;margin:4vh auto;padding:clamp(22px,4vw,48px);background:color-mix(in srgb,var(--bg) 92%,#fff 3%);border:1px solid var(--line);border-radius:14px;position:relative}
+.pfecha{all:unset;cursor:pointer;position:absolute;top:18px;right:20px;font:400 .7rem var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--mut)}
+.pfecha:hover{color:var(--fg)}
+#pc h2{margin:.2rem 0 .6rem}
+.lead{color:var(--fg);font-size:1.08rem;opacity:.9;max-width:62ch;margin-bottom:1.6rem}
+.live{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#000;aspect-ratio:16/9;max-height:62vh;width:100%}
+.live iframe{width:100%;height:100%;border:0;display:block}
+.lbar{display:flex;justify-content:space-between;font:300 .68rem var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:.7rem 0 1.4rem}
+.lbar a{color:var(--acc);text-decoration:none}
+.ps{margin-top:1.7rem}.ps p,.ps li{color:var(--mut);max-width:70ch}.ps ul{padding-left:1.1rem;margin:0}.ps li{margin:.35rem 0}
+.tags.big{margin-top:.2rem;font-size:.78rem}
+.lks{display:flex;flex-wrap:wrap;gap:.6rem}
+.lks a{font:300 .76rem var(--mono);color:var(--acc);text-decoration:none;border:1px solid var(--line);padding:.5rem .8rem;border-radius:6px}
+.lks a:hover{border-color:var(--acc)}
 /* LANTERNA */
 .src{margin-top:1rem;font:300 .68rem var(--mono);letter-spacing:.04em;color:var(--mut);line-height:1.6}.src a{color:var(--acc);text-decoration:none}.src a:hover{text-decoration:underline}
 .open{display:inline-block;margin-top:1.1rem;font:400 .7rem var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--fg);text-decoration:none;border-bottom:1px solid var(--line);padding-bottom:.2rem}.open:hover{border-color:var(--acc)}
@@ -85,9 +107,9 @@ footer a:hover{text-decoration:underline}
 <header class="hero" id="hero">
   <img class="layer bg" src="assets/espaco/backdrop.jpg" alt="">
   <div class="word" aria-hidden="true">GUSTAVO</div>
-  <img class="layer mid" src="assets/espaco/mid.png" alt="">
-  <img class="layer front" src="assets/espaco/front.png" alt="Astronauta sentado numa plataforma espacial com um notebook">
-  <img class="layer front xray" id="xray" src="assets/espaco/xray.png" alt="" aria-hidden="true">
+  <img class="layer mid" src="assets/espaco/mid.webp" alt="">
+  <img class="layer front" src="assets/espaco/front.webp" alt="Astronauta sentado numa plataforma espacial com um notebook">
+  <img class="layer front xray" id="xray" src="assets/espaco/xray.webp" alt="" aria-hidden="true">
   <div class="shade"></div>
   <div class="hero-copy">
     <span class="eyebrow">Portfólio · IA &amp; automação</span>
@@ -100,15 +122,15 @@ footer a:hover{text-decoration:underline}
 
 <section id="projetos">
   <span class="kick">01 — Projetos</span>
-  <h2>O que já está no ar</h2>
-  <p class="sub">Tudo o que funciona hoje e o que está sendo construído.</p>
+  <h2>Trabalho e projetos pessoais</h2>
+  <p class="sub">Clique em um projeto para ver o que ele resolve, como funciona e o resultado, sem sair da página.</p>
   <div class="grid" id="grid"></div>
 </section>
 
 <section id="laboratorio">
   <span class="kick">02 — Laboratório</span>
   <h2>Experimentos com IA</h2>
-  <p class="sub">Ideias que vi em vídeos e refiz do meu jeito, uma por vez. Cada uma cita a fonte e abre ao vivo.</p>
+  <p class="sub">Ideias que vi em vídeos e refiz do meu jeito, uma por vez, cada uma com um uso real em mente. Clique para ver rodando aqui mesmo; todas citam a fonte.</p>
   <div class="grid" id="labs"></div>
 </section>
 
@@ -132,14 +154,15 @@ footer a:hover{text-decoration:underline}
   <p style="margin-top:1rem;opacity:.7">Feito com IA · imagens geradas no Higgsfield</p>
 </footer>
 
-<script src="projetos.js"></script>
-<script src="labs.js"></script>
+<div id="painel" role="dialog" aria-modal="true"><div class="pbox"><button class="pfecha" id="pfecha" aria-label="Fechar">✕ Fechar</button><div id="pc"></div></div></div>
+<script src="projetos.js?v=3"></script>
+<script src="labs.js?v=3"></script>
 <script>
 (()=>{
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const base={bg:"#060814",fg:"#eaeefc",mut:"#8f9ac6",acc:"#9db4ff",acc2:"#b79cff",w:["#fff","#cdd6ff","#b79cff"],ww:200,ws:".06em",wsz:"15vw",font:'Outfit,"Segoe UI",sans-serif',mono:'"JetBrains Mono",Consolas,monospace',hero:"#060814",xray:false};
 const TEMAS={
- espaco:{...base,nome:"Espaço",dir:"espaco",xray:true},
+ espaco:{...base,nome:"Espaço",dir:"espaco",xray:true,ext:"webp"},
  anime:{...base,nome:"Anime",dir:"anime",bg:"#1a1030",fg:"#fff6ef",mut:"#d9c3d9",acc:"#ff9cc0",acc2:"#ffb347",w:["#fff","#ffd3a8","#ff8fb3"],ww:800,ws:".02em",wsz:"17vw",font:'"M PLUS Rounded 1c",sans-serif',hero:"#f08a7a"},
  cyber:{...base,nome:"Cyberpunk",dir:"cyber",bg:"#07060f",fg:"#e9f7ff",mut:"#8fb4c8",acc:"#19e3ff",acc2:"#ff2bd6",w:["#e8ffff","#19e3ff","#ff2bd6"],ww:600,ws:".08em",wsz:"14vw",font:'Rajdhani,"Segoe UI",sans-serif',mono:'Orbitron,Consolas,monospace',hero:"#0a0a1a"},
  floresta:{...base,nome:"Floresta",dir:"floresta",bg:"#050f12",fg:"#e9fff8",mut:"#8fc2b5",acc:"#4ff0cf",acc2:"#b48cff",w:["#f0fff9","#7ff5d8","#b48cff"],ww:800,ws:".02em",wsz:"17vw",font:'Fraunces,Georgia,serif',mono:'Fraunces,Georgia,serif',hero:"#050f12"},
@@ -153,7 +176,7 @@ function aplicar(k){
   v('--w1',T.w[0]);v('--w2',T.w[1]);v('--w3',T.w[2]);v('--ww',T.ww);v('--ws',T.ws);v('--wsz',T.wsz);
   v('--font',T.font);v('--mono',T.mono);v('--hero',T.hero);
   const d='assets/'+T.dir+'/';
-  document.querySelector('.bg').src=d+'backdrop.jpg';document.querySelector('.mid').src=d+'mid.png';document.querySelector('.front').src=d+'front.png';
+  document.querySelector('.bg').src=d+'backdrop.jpg';const e=T.ext||'png';document.querySelector('.mid').src=d+'mid.'+e;document.querySelector('.front').src=d+'front.'+e;
   xrayOn=!!T.xray;xr.style.display=xrayOn?'':'none';hint.style.display=xrayOn?'':'none';
   nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
 }
@@ -163,31 +186,50 @@ if(q.get('temas'))nav.classList.add('show');
 aplicar(TEMAS[q.get('tema')]?q.get('tema'):'espaco');
 
 document.getElementById('frase').textContent=PERFIL.frase;
-// cartões
-const grid=document.getElementById('grid');
-PROJETOS.forEach((p,i)=>{
-  const c=document.createElement('article');c.className='card';
-  const wip=p.status!=='no ar';
-  c.innerHTML=`<div class="top"><span>${String(i+1).padStart(2,'0')}</span><span class="st ${wip?'wip':''}"></span></div><h3></h3><p></p><div class="tags"></div>`;
-  c.querySelector('.st').textContent=p.status;
-  c.querySelector('h3').textContent=p.titulo;c.querySelector('p').textContent=p.texto;
-  c.querySelector('.tags').textContent=p.tags.join('  ·  ');
-  grid.append(c);
-});
-// laboratório
-const lg=document.getElementById('labs');
-(window.LABS||[]).forEach((l,i)=>{
-  const c=document.createElement('article');c.className='card';
-  c.innerHTML=`<div class="top"><span class="d"></span><span class="st"></span></div><h3></h3><p></p><div class="tags"></div><div class="src"></div><a class="open" target="_blank" rel="noopener">Abrir ao vivo ↗</a>`;
-  c.querySelector('.d').textContent=l.data.split('-').reverse().join('/');
-  c.querySelector('.st').textContent='ao vivo';
-  c.querySelector('h3').textContent=l.titulo;c.querySelector('p').textContent=l.texto;
-  c.querySelector('.tags').textContent=l.tags.join('  ·  ');
-  c.querySelector('.open').href=l.url;
-  const sr=c.querySelector('.src');sr.append('inspirado em: ');
-  l.fontes.forEach(([n,u],j)=>{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.textContent=n;if(j)sr.append(' · ');sr.append(a)});
-  lg.append(c);
-});
+// cartões (projetos e laboratório) e painel de projeto
+const ITENS={};
+function cartao(it,i,tipo){
+  ITENS[it.slug]={...it,tipo};
+  const c=document.createElement('button');c.type='button';c.className='card';
+  const wip=!['no ar','ao vivo','em produção','código aberto','método'].includes(it.status);
+  c.innerHTML=`<div class="top"><span class="cat"></span><span class="st ${wip?'wip':''}"></span></div><h3></h3><p></p><div class="tags"></div><span class="go">Abrir projeto →</span>`;
+  c.querySelector('.cat').textContent=tipo==='lab'?'Lab · '+it.data.split('-').reverse().join('/'):it.cat;
+  c.querySelector('.st').textContent=it.status;
+  c.querySelector('h3').textContent=it.titulo;c.querySelector('p').textContent=it.resumo;
+  c.querySelector('.tags').textContent=(it.tags||it.stack||[]).slice(0,4).join('  ·  ');
+  c.onclick=()=>abrir(it.slug);return c;
+}
+PROJETOS.forEach((p,i)=>document.getElementById('grid').append(cartao(p,i,'proj')));
+(window.LABS||[]).forEach((l,i)=>document.getElementById('labs').append(cartao(l,i,'lab')));
+
+const pn=document.getElementById('painel'),pc=document.getElementById('pc');
+function sec(t,corpo){if(!corpo||(Array.isArray(corpo)&&!corpo.length))return null;const d=document.createElement('div');d.className='ps';const h=document.createElement('span');h.className='kick';h.textContent=t;d.append(h);
+  if(Array.isArray(corpo)){const u=document.createElement('ul');corpo.forEach(x=>{const li=document.createElement('li');li.textContent=x;u.append(li)});d.append(u)}else{const p=document.createElement('p');p.textContent=corpo;d.append(p)}return d}
+function abrir(slug,semHash){
+  const it=ITENS[slug];if(!it)return;
+  pc.innerHTML='';
+  const eb=document.createElement('span');eb.className='kick';eb.textContent=(it.tipo==='lab'?'Laboratório':it.cat)+' · '+it.status;
+  const h=document.createElement('h2');h.textContent=it.titulo;
+  const r=document.createElement('p');r.className='lead';r.textContent=it.resumo;
+  pc.append(eb,h,r);
+  const url=it.url||it.demo;
+  if(url){const w=document.createElement('div');w.className='live';
+    const f=document.createElement('iframe');f.src=url;f.loading='lazy';f.allow='camera; microphone; autoplay; fullscreen';f.title=it.titulo;w.append(f);
+    const bar=document.createElement('div');bar.className='lbar';bar.innerHTML='<span>ao vivo, aqui na página</span>';const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent='Abrir em tela cheia ↗';bar.append(a);
+    pc.append(w,bar)}
+  [sec('Para que serve',it.objetivo),sec('O problema',it.problema),sec('Como funciona',it.como),sec('Decisões',it.decisoes),sec('Onde usar',it.aplicacoes),sec('Resultado e situação',it.resultado),sec('Limites',it.limites)].forEach(x=>x&&pc.append(x));
+  const tg=(it.tags||it.stack||[]);if(tg.length){const d=document.createElement('div');d.className='ps';d.innerHTML='<span class="kick">Tecnologias</span>';const t=document.createElement('div');t.className='tags big';t.textContent=tg.join('  ·  ');d.append(t);pc.append(d)}
+  const ln=[...(it.links||[]),...(it.fontes||[]).map(([n,u])=>['Inspirado em: '+n,u])];
+  if(ln.length){const d=document.createElement('div');d.className='ps';d.innerHTML='<span class="kick">Links</span>';const u=document.createElement('div');u.className='lks';ln.forEach(([n,h2])=>{const a=document.createElement('a');a.href=h2;a.target='_blank';a.rel='noopener';a.textContent=n+' ↗';u.append(a)});d.append(u);pc.append(d)}
+  pn.classList.add('on');document.body.style.overflow='hidden';pn.scrollTop=0;
+  if(!semHash)history.pushState(null,'','#/'+slug);
+}
+function fechar(semHash){pn.classList.remove('on');document.body.style.overflow='';pc.innerHTML='';if(!semHash&&location.hash)history.pushState(null,'',location.pathname+location.search)}
+document.getElementById('pfecha').onclick=()=>fechar();
+pn.addEventListener('click',e=>{if(e.target===pn)fechar()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&pn.classList.contains('on'))fechar()});
+addEventListener('popstate',()=>{const m=location.hash.match(/^#\/(.+)$/);m?abrir(m[1],true):fechar(true)});
+{const m=location.hash.match(/^#\/(.+)$/);if(m&&ITENS[m[1]])abrir(m[1],true)}
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});
 document.querySelectorAll('.card').forEach((c,i)=>{c.style.transitionDelay=(i%3)*80+'ms';io.observe(c)});
 // contato
