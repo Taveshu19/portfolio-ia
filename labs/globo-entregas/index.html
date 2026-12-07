@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Globo 3D de entregas</title>
+<style>
+html,body{margin:0;height:100%;background:#050813;overflow:hidden;font-family:Outfit,"Segoe UI",system-ui,sans-serif;color:#e8ecff}
+canvas{display:block}
+#p{position:fixed;left:16px;top:16px;width:270px;padding:16px;border-radius:12px;background:#0b1024cc;backdrop-filter:blur(10px);border:1px solid #fff2;z-index:5;max-height:calc(100% - 32px);overflow:auto}
+h1{font-size:1rem;font-weight:400;margin:0 0 .2rem}.s{font-size:.72rem;color:#9aa5d6;margin-bottom:.8rem;line-height:1.4}
+.k{font:300 .66rem ui-monospace,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:#9aa5d6}
+.big{font-size:1.9rem;font-weight:200;margin:.1rem 0 .6rem}
+.f{display:flex;gap:6px;margin:.4rem 0 .8rem}
+button{all:unset;cursor:pointer;font:400 .64rem ui-monospace,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase;padding:.48rem .65rem;border:1px solid #fff3;border-radius:6px;background:#ffffff0d}
+button.on{border-color:#7fb0ff;background:#7fb0ff22}
+#rk div{display:flex;justify-content:space-between;font-size:.76rem;padding:.28rem 0;border-bottom:1px solid #fff1;cursor:pointer}#rk div:hover{color:#7fb0ff}
+#rk b{font-weight:400;font-variant-numeric:tabular-nums}
+#tip{position:fixed;pointer-events:none;z-index:9;display:none;padding:.5rem .7rem;border-radius:8px;background:#0b1024ee;border:1px solid #fff3;font-size:.78rem;line-height:1.45}
+.n{font-size:.66rem;color:#7d88b8;margin-top:.8rem;line-height:1.4}
+@media(max-width:700px){#p{width:auto;right:16px;max-height:44%}}
+</style></head>
+<body>
+<div id="p">
+  <h1>Globo de entregas</h1>
+  <div class="s">Rotas saindo do centro de distribuição em São Paulo. Arraste para girar, passe o mouse nas cidades.</div>
+  <div class="k">total no período</div><div class="big" id="tot">0</div>
+  <div class="k">mostrar</div><div class="f"><button id="m1" class="on">Entregas</button><button id="m2">Atrasos %</button></div>
+  <div class="k">ranking · clique para ir à cidade</div><div id="rk"></div>
+  <div class="n">Dados fictícios gerados no navegador. Na versão real, viriam do sistema de expedição ou do banco.</div>
+</div>
+<div id="tip"></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const R=5;
+const ll=(lat,lon,r=R)=>{const f=(90-lat)*Math.PI/180,l=(lon+180)*Math.PI/180;return new THREE.Vector3(-r*Math.sin(f)*Math.cos(l),r*Math.cos(f),r*Math.sin(f)*Math.sin(l))};
+const HUB={n:'São Paulo (CD)',lat:-23.55,lon:-46.63};
+let s=5;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+const CID=[['Rio de Janeiro',-22.9,-43.2],['Belo Horizonte',-19.9,-43.9],['Vitória',-20.3,-40.3],['Brasília',-15.8,-47.9],['Goiânia',-16.7,-49.3],['Curitiba',-25.4,-49.3],['Porto Alegre',-30.0,-51.2],['Salvador',-12.97,-38.5],['Recife',-8.05,-34.9],['Fortaleza',-3.7,-38.5],['Belém',-1.45,-48.5],['Manaus',-3.1,-60.0],['Cuiabá',-15.6,-56.1]]
+  .map(([n,lat,lon])=>({n,lat,lon,ent:Math.round(300+rnd()*2200),atr:+(2+rnd()*14).toFixed(1)}));
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x050813);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,200);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);document.body.prepend(renderer.domElement);
+const ctl=new OrbitControls(camera,renderer.domElement);ctl.enableDamping=true;ctl.minDistance=7;ctl.maxDistance=22;ctl.enablePan=false;let giro=true;
+function olhar(lat,lon,d=12){const v=ll(lat,lon,d);camera.position.copy(v)}
+olhar(-17,-48,13);renderer.domElement.addEventListener('pointerdown',()=>giro=false);
+scene.add(new THREE.AmbientLight(0x6070a0,1));
+// esfera base + brilho de borda
+const base=new THREE.Mesh(new THREE.SphereGeometry(R*.995,64,48),new THREE.MeshBasicMaterial({color:0x0a1230}));scene.add(base);
+const atm=new THREE.Mesh(new THREE.SphereGeometry(R*1.12,64,48),new THREE.ShaderMaterial({transparent:true,side:THREE.BackSide,blending:THREE.AdditiveBlending,depthWrite:false,
+  vertexShader:'varying vec3 n;void main(){n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'varying vec3 n;void main(){float i=pow(.72-dot(n,vec3(0,0,1.)),3.);gl_FragColor=vec4(.3,.55,1.,1.)*i;}'}));scene.add(atm);
+// continentes: pontos onde o mapa tem terra
+const img=new Image();img.src='terra.jpg';
+img.onload=()=>{const c=document.createElement('canvas'),W=c.width=1024,H=c.height=512,g=c.getContext('2d');g.drawImage(img,0,0,W,H);const d=g.getImageData(0,0,W,H).data;
+  const N=90000,ga=Math.PI*(3-Math.sqrt(5));
+  const pos=[];for(let i=0;i<N;i++){const y=1-2*(i+.5)/N,rr=Math.sqrt(1-y*y),th=ga*i;const lat=Math.asin(y)*180/Math.PI;let lon=Math.atan2(Math.sin(th)*rr,Math.cos(th)*rr)*180/Math.PI;
+    const u=((lon+180)/360)%1,v=(90-lat)/180;const px=Math.min(W-1,Math.floor(u*W)),py=Math.min(H-1,Math.floor(v*H));
+    if(d[(py*W+px)*4]<110){const p=ll(lat,lon,R*1.002);pos.push(p.x,p.y,p.z)}}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  scene.add(new THREE.Points(geo,new THREE.PointsMaterial({color:0x4d7dff,size:.03,transparent:true,opacity:1,depthWrite:false})))};
+// cidades e rotas
+const gp=new THREE.Group();scene.add(gp);
+const hub=new THREE.Mesh(new THREE.SphereGeometry(.09,16,12),new THREE.MeshBasicMaterial({color:0xffd24a}));hub.position.copy(ll(HUB.lat,HUB.lon,R*1.005));scene.add(hub);
+const pulsoHub=new THREE.Mesh(new THREE.RingGeometry(.1,.12,32),new THREE.MeshBasicMaterial({color:0xffd24a,transparent:true,side:THREE.DoubleSide}));pulsoHub.position.copy(hub.position);pulsoHub.lookAt(0,0,0);scene.add(pulsoHub);
+const marc=[],arcos=[];
+CID.forEach(c=>{const a=ll(HUB.lat,HUB.lon,R*1.005),b=ll(c.lat,c.lon,R*1.005);const mid=a.clone().add(b).multiplyScalar(.5);const alt=R+Math.max(.5,a.distanceTo(b)*.45);mid.setLength(alt);
+  const curva=new THREE.QuadraticBezierCurve3(a,mid,b);const pts=curva.getPoints(64);
+  const linha=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x6fe0b4,transparent:true,opacity:.35}));gp.add(linha);
+  const m=new THREE.Mesh(new THREE.SphereGeometry(.07,16,12),new THREE.MeshBasicMaterial({color:0x6fe0b4}));m.position.copy(b);m.userData=c;gp.add(m);marc.push(m);c.m=m;c.linha=linha;
+  const pt=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),new THREE.MeshBasicMaterial({color:0xffffff}));gp.add(pt);arcos.push({curva,pt,t:rnd(),v:.12+rnd()*.1,c})});
+// UI
+let modo='ent';const rk=document.getElementById('rk'),tip=document.getElementById('tip');
+function ui(){const l=[...CID].sort((a,b)=>modo==='ent'?b.ent-a.ent:b.atr-a.atr);rk.innerHTML='';
+  l.forEach(c=>{const d=document.createElement('div');d.innerHTML=`<span>${c.n}</span><b>${modo==='ent'?c.ent.toLocaleString('pt-BR'):c.atr+'%'}</b>`;d.onclick=()=>{giro=false;alvo=ll(c.lat,c.lon,13)};rk.append(d)});
+  document.getElementById('tot').textContent=modo==='ent'?CID.reduce((a,c)=>a+c.ent,0).toLocaleString('pt-BR')+' entregas':(CID.reduce((a,c)=>a+c.atr*c.ent,0)/CID.reduce((a,c)=>a+c.ent,0)).toFixed(1)+'% de atraso';
+  const max=Math.max(...CID.map(c=>modo==='ent'?c.ent:c.atr));
+  CID.forEach(c=>{const v=(modo==='ent'?c.ent:c.atr)/max;c.alvoEsc=.55+v*1.1;c.m.material.color.set(modo==='ent'?0x6fe0b4:new THREE.Color().setHSL(.33-v*.33,.8,.55));c.linha.material.color.copy(c.m.material.color)})}
+let alvo=null;
+document.getElementById('m1').onclick=e=>{modo='ent';m1.classList.add('on');m2.classList.remove('on');ui()};
+document.getElementById('m2').onclick=e=>{modo='atr';m2.classList.add('on');m1.classList.remove('on');ui()};
+const m1=document.getElementById('m1'),m2=document.getElementById('m2');ui();CID.forEach(c=>c.m.scale.setScalar(c.alvoEsc));
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
+renderer.domElement.addEventListener('pointermove',e=>{mouse.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mouse,camera);const h=ray.intersectObjects(marc)[0];
+  if(h){const c=h.object.userData;tip.style.display='block';tip.style.left=e.clientX+14+'px';tip.style.top=e.clientY+14+'px';tip.innerHTML=`<b>${c.n}</b><br>${c.ent.toLocaleString('pt-BR')} entregas<br>${c.atr}% com atraso`}else tip.style.display='none'});
+const rel=new THREE.Clock();
+function loop(){requestAnimationFrame(loop);const dt=Math.min(rel.getDelta(),.05),t=rel.elapsedTime;
+  arcos.forEach(a=>{a.t=(a.t+dt*a.v)%1;a.pt.position.copy(a.curva.getPoint(a.t))});
+  CID.forEach(c=>c.m.scale.setScalar(c.m.scale.x+(c.alvoEsc-c.m.scale.x)*.1));
+  const k=(t*.7)%1;pulsoHub.scale.setScalar(1+k*3);pulsoHub.material.opacity=1-k;
+  if(alvo){camera.position.lerp(alvo,.05);if(camera.position.distanceTo(alvo)<.05)alvo=null}
+  if(giro)camera.position.applyAxisAngle(new THREE.Vector3(0,1,0),dt*.05);
+  ctl.update();renderer.render(scene,camera)}
+loop();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>

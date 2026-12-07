@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Armazém 3D (gêmeo digital)</title>
+<style>
+html,body{margin:0;height:100%;background:#0a0d16;overflow:hidden;font-family:Outfit,"Segoe UI",system-ui,sans-serif;color:#e8ecff}
+canvas{display:block}
+#p{position:fixed;left:16px;top:16px;width:285px;padding:16px;border-radius:12px;background:#0d1224cc;backdrop-filter:blur(10px);border:1px solid #fff2;z-index:5;max-height:calc(100% - 32px);overflow:auto}
+h1{font-size:1rem;font-weight:400;margin:0 0 .2rem}.s{font-size:.72rem;color:#9aa5d6;margin-bottom:.8rem;line-height:1.4}
+.k{font:300 .66rem ui-monospace,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:#9aa5d6}
+.big{font-size:1.9rem;font-weight:200;margin:.1rem 0 .1rem}
+.bar{height:6px;border-radius:3px;background:#fff1;overflow:hidden;margin:.3rem 0 .9rem}.bar i{display:block;height:100%;background:linear-gradient(90deg,#6fe0b4,#7fb0ff);width:0;transition:width .5s}
+.f{display:flex;flex-wrap:wrap;gap:6px;margin:.4rem 0 .8rem}
+button{all:unset;cursor:pointer;font:400 .64rem ui-monospace,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase;padding:.48rem .65rem;border:1px solid #fff3;border-radius:6px;background:#ffffff0d}
+button.on{border-color:#7fb0ff;background:#7fb0ff22}
+button i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+input{width:100%;box-sizing:border-box;background:#ffffff10;border:1px solid #fff3;border-radius:6px;color:#fff;padding:.5rem .6rem;font:400 .8rem ui-monospace,Consolas,monospace;margin:.3rem 0 .8rem}
+#log{font:300 .68rem ui-monospace,Consolas,monospace;color:#9aa5d6;line-height:1.6;max-height:90px;overflow:hidden}
+#tip{position:fixed;pointer-events:none;z-index:9;display:none;padding:.5rem .7rem;border-radius:8px;background:#0d1224ee;border:1px solid #fff3;font-size:.78rem;line-height:1.45}
+.n{font-size:.66rem;color:#7d88b8;margin-top:.8rem;line-height:1.4}
+@media(max-width:700px){#p{width:auto;right:16px;max-height:46%}}
+</style></head>
+<body>
+<div id="p">
+  <h1>Armazém 3D</h1>
+  <div class="s">Cada caixa é um item em uma posição de prateleira. Passe o mouse para ver o item, arraste para girar.</div>
+  <div class="k">ocupação</div><div class="big" id="oc">0%</div><div class="bar"><i id="ocb"></i></div>
+  <div class="k">categorias</div><div class="f" id="f"></div>
+  <div class="k">buscar código</div><input id="q" placeholder="ex.: A-0127" autocomplete="off">
+  <button id="mov">▶ Simular entrada de mercadoria</button>
+  <div class="k" style="margin-top:.9rem">últimos movimentos</div><div id="log">—</div>
+  <div class="n">Dados fictícios gerados no navegador. Na versão real, cada posição viria do ERP (estoque) ou de leitura de código de barras.</div>
+</div>
+<div id="tip"></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const CAT=[['Peças',0x7fb0ff],['Insumos',0x6fe0b4],['Ferramentas',0xffb454],['Embalagens',0xd58cff]];
+let s=11;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+const RACKS=6,BAYS=10,LEVELS=4,DX=1.25,DY=1.15,GAP=4.2;
+const slots=[];let seq=100;
+for(let r=0;r<RACKS;r++)for(let b=0;b<BAYS;b++)for(let l=0;l<LEVELS;l++){
+  const ocu=rnd()<.7;const c=Math.floor(rnd()*CAT.length);
+  slots.push({r,b,l,ocu,c,cod:ocu?CAT[c][0][0]+'-'+String(++seq).padStart(4,'0'):null,qtd:ocu?Math.ceil(rnd()*120):0,
+    x:(r-(RACKS-1)/2)*GAP, y:.55+l*DY, z:(b-(BAYS-1)/2)*DX})}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a0d16);scene.fog=new THREE.Fog(0x0a0d16,28,60);
+const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,200);camera.position.set(17,11,19);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);document.body.prepend(renderer.domElement);
+const ctl=new OrbitControls(camera,renderer.domElement);ctl.enableDamping=true;ctl.target.set(0,2,0);ctl.maxPolarAngle=1.5;ctl.autoRotate=true;ctl.autoRotateSpeed=.45;
+renderer.domElement.addEventListener('pointerdown',()=>ctl.autoRotate=false);
+scene.add(new THREE.HemisphereLight(0xbcd0ff,0x151a30,1.3));const sol=new THREE.DirectionalLight(0xffffff,1.8);sol.position.set(10,16,8);scene.add(sol);
+const piso=new THREE.Mesh(new THREE.PlaneGeometry(60,40),new THREE.MeshStandardMaterial({color:0x10162a,roughness:.9}));piso.rotation.x=-Math.PI/2;scene.add(piso);
+scene.add(new THREE.GridHelper(60,60,0x1f2850,0x141a36));
+// estrutura das prateleiras
+const ferro=new THREE.MeshStandardMaterial({color:0x2e3a6b,metalness:.5,roughness:.5});
+for(let r=0;r<RACKS;r++){const x=(r-(RACKS-1)/2)*GAP;const L=BAYS*DX+.4;
+  for(const dz of[-L/2,L/2])for(const dx of[-.55,.55]){const p=new THREE.Mesh(new THREE.BoxGeometry(.08,LEVELS*DY+.2,.08),ferro);p.position.set(x+dx,(LEVELS*DY+.2)/2,dz);scene.add(p)}
+  for(let l=0;l<=LEVELS;l++){const t=new THREE.Mesh(new THREE.BoxGeometry(1.2,.06,L),ferro);t.position.set(x,l*DY+.03,0);scene.add(t)}}
+// caixas
+const N=slots.length,box=new THREE.InstancedMesh(new THREE.BoxGeometry(.9,.8,1),new THREE.MeshStandardMaterial({roughness:.55,metalness:.05}),N);
+box.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(box);
+const M=new THREE.Matrix4(),col=new THREE.Color(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),SC=new THREE.Vector3();
+const esc=new Float32Array(N);let filtroCat=-1,busca='';
+function aplica(i,k=1){const o=slots[i];if(!o.ocu){M.makeScale(0,0,0);box.setMatrixAt(i,M);return}
+  SC.set(1,k,1);M.compose(V.set(o.x,o.y-(1-k)*.4,o.z),Q,SC);box.setMatrixAt(i,M)}
+function cores(){slots.forEach((o,i)=>{if(!o.ocu)return;let ok=(filtroCat<0||o.c===filtroCat)&&(!busca||o.cod.toLowerCase().includes(busca));
+  col.setHex(CAT[o.c][1]);if(!ok)col.multiplyScalar(.12);else if(busca)col.lerp(new THREE.Color(0xffffff),.35);box.setColorAt(i,col)});box.instanceColor.needsUpdate=true}
+slots.forEach((o,i)=>{esc[i]=1;aplica(i)});box.instanceMatrix.needsUpdate=true;cores();
+// empilhadeira (caixa com rodas) para a simulação
+const emp=new THREE.Group();const corpo=new THREE.Mesh(new THREE.BoxGeometry(1.1,.5,1.6),new THREE.MeshStandardMaterial({color:0xffd24a}));corpo.position.y=.45;emp.add(corpo);
+const carga=new THREE.Mesh(new THREE.BoxGeometry(.9,.8,1),new THREE.MeshStandardMaterial({color:0xffffff}));carga.position.set(0,1.1,0);emp.add(carga);emp.position.set(-14,0,13);scene.add(emp);
+// UI
+const fE=document.getElementById('f'),tip=document.getElementById('tip'),logE=document.getElementById('log'),q=document.getElementById('q');
+function botao(txt,cor,i){const b=document.createElement('button');b.innerHTML=(cor?`<i style="background:#${cor.toString(16).padStart(6,'0')}"></i>`:'')+txt;b.onclick=()=>{filtroCat=i;[...fE.children].forEach(x=>x.classList.remove('on'));b.classList.add('on');cores()};fE.append(b);return b}
+botao('Todas',null,-1).classList.add('on');CAT.forEach((c,i)=>botao(c[0],c[1],i));
+q.oninput=()=>{busca=q.value.trim().toLowerCase();cores()};
+function stats(){const n=slots.filter(o=>o.ocu).length,p=Math.round(n/N*100);document.getElementById('oc').textContent=p+'% ('+n+'/'+N+')';document.getElementById('ocb').style.width=p+'%'}
+stats();const hist=[];function reg(t){hist.unshift(t);logE.innerHTML=hist.slice(0,5).join('<br>')}
+// hover
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
+renderer.domElement.addEventListener('pointermove',e=>{mouse.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mouse,camera);const h=ray.intersectObject(box)[0];
+  if(h&&slots[h.instanceId].ocu){const o=slots[h.instanceId];tip.style.display='block';tip.style.left=e.clientX+14+'px';tip.style.top=e.clientY+14+'px';
+    tip.innerHTML=`<b>${o.cod}</b><br>${CAT[o.c][0]} · ${o.qtd} un<br><span style="color:#9aa5d6">corredor ${o.r+1} · vão ${o.b+1} · nível ${o.l+1}</span>`}else tip.style.display='none'});
+// simulação de entrada
+let tarefa=null;const mov=document.getElementById('mov');
+mov.onclick=()=>{if(tarefa)return;const vazios=slots.map((o,i)=>o.ocu?-1:i).filter(i=>i>=0);if(!vazios.length){reg('armazém cheio');return}
+  const i=vazios[Math.floor(Math.random()*vazios.length)],o=slots[i];const c=Math.floor(Math.random()*CAT.length);
+  carga.material.color.setHex(CAT[c][1]);carga.visible=true;tarefa={i,o,c,t:0,fase:0,ini:emp.position.clone(),alvo:new THREE.Vector3(o.x+(o.x<0?1.35:-1.35),0,o.z)}};
+const rel=new THREE.Clock();
+function loop(){requestAnimationFrame(loop);const dt=Math.min(rel.getDelta(),.05);
+  if(tarefa){const T=tarefa;T.t+=dt;
+    if(T.fase===0){const k=Math.min(T.t/2.4,1);emp.position.lerpVectors(T.ini,new THREE.Vector3(T.alvo.x,0,T.alvo.z),k*k*(3-2*k));emp.lookAt(T.alvo.x,0,T.alvo.z);if(k>=1){T.fase=1;T.t=0}}
+    else if(T.fase===1){const k=Math.min(T.t/1.2,1);carga.position.y=1.1+(T.o.y+.1-1.1)*k;if(k>=1){T.fase=2;T.t=0}}
+    else{const k=Math.min(T.t/.6,1);if(!T.o.ocu){T.o.ocu=true;T.o.c=T.c;T.o.cod=CAT[T.c][0][0]+'-'+String(++seq).padStart(4,'0');T.o.qtd=Math.ceil(Math.random()*120);cores();stats();reg('+ '+T.o.cod+' → corredor '+(T.o.r+1)+', nível '+(T.o.l+1));carga.visible=false;carga.position.y=1.1}
+      esc[T.i]=k;aplica(T.i,k);box.instanceMatrix.needsUpdate=true;if(k>=1){emp.position.set(-14,0,13);tarefa=null}}}
+  ctl.update();renderer.render(scene,camera)}
+carga.visible=false;loop();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Assistente 3D que fala</title>
+<style>
+html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 35%,#1a2244,#070a18 70%);overflow:hidden;font-family:Outfit,"Segoe UI",system-ui,sans-serif;color:#e8ecff}
+canvas{display:block}
+#ui{position:fixed;left:0;right:0;bottom:0;padding:16px;display:flex;flex-direction:column;gap:10px;align-items:center;z-index:5;background:linear-gradient(transparent,#070a18dd 40%)}
+#fala{max-width:640px;width:100%;min-height:2.6em;text-align:center;font-size:1rem;line-height:1.45;color:#dfe6ff}
+#fala small{display:block;color:#7d88b8;font-size:.7rem;margin-top:.3rem}
+.ch{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:720px}
+button{all:unset;cursor:pointer;font:400 .72rem ui-monospace,Consolas,monospace;letter-spacing:.08em;padding:.5rem .75rem;border:1px solid #fff3;border-radius:999px;background:#ffffff0d}
+button:hover{border-color:#7fb0ff}
+form{display:flex;gap:8px;max-width:640px;width:100%}
+input{flex:1;background:#ffffff10;border:1px solid #fff3;border-radius:999px;color:#fff;padding:.65rem 1rem;font:400 .9rem Outfit,"Segoe UI",sans-serif;outline:0}
+input:focus{border-color:#7fb0ff}
+#mic.on{background:#ff5d6c44;border-color:#ff5d6c}
+#top{position:fixed;left:16px;top:14px;font:300 .68rem ui-monospace,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:#9aa5d6;z-index:5}
+#vol{position:fixed;right:16px;top:12px;z-index:5}
+</style></head>
+<body>
+<div id="top">Assistente do portfólio · sem IA no servidor, roda no navegador</div>
+<button id="vol">🔊 voz ligada</button>
+<div id="ui">
+  <div id="fala">Oi! Eu sou o assistente do portfólio do Gustavo. Pergunte sobre os projetos.</div>
+  <div class="ch" id="ch"></div>
+  <form id="fm"><input id="in" placeholder="Pergunte algo, ex.: o que é a plataforma de notas fiscais?" autocomplete="off"><button type="button" id="mic" title="Falar (precisa do Chrome e do microfone)">🎤</button><button type="submit">Enviar</button></form>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+// ---- base de conhecimento (fatos do portfólio; sem inventar) ----
+const KB=[
+ {k:['nota','notas fiscais','fiscal','escritura'],r:'A plataforma de notas fiscais leva a nota do e-mail do fornecedor até a escrituração sem digitar nada à mão. Está em produção na Vale Vitória e Consigaz desde julho de 2026, com mais de oitocentos documentos processados, em três áreas.'},
+ {k:['leitura','pdf','gemini','extra'],r:'A leitura de notas usa o Gemini para ler o PDF. Depois, uma camada de validação confere o dígito do CNPJ e os valores, antes da nota seguir. Se algo não bate, vai para revisão de uma pessoa.'},
+ {k:['assistente','claude','banco'],r:'No sistema de notas há um assistente com o Claude que responde dúvidas da equipe consultando o banco só para leitura, e propõe correções que uma pessoa confirma.'},
+ {k:['totvs','datasul','erp'],r:'A integração com o TOTVS Datasul está em piloto. Antes de automatizar, o Gustavo analisou 3.234 notas do processo antigo e mostrou que 87% tiveram o pedido de compra digitado à mão. Esse dado fundamentou a integração.'},
+ {k:['medi','empreiteiro','obra'],r:'A Plataforma de Medição de Empreiteiros é um projeto de código aberto: o empreiteiro lança a medição pelo celular, a engenharia confere e a obra segue. Usa Next.js, React, TypeScript e Supabase, com várias empresas isoladas no mesmo sistema.'},
+ {k:['vídeo','video','palito','fábrica','fabrica','shorts'],r:'A fábrica de vídeos cria e agenda Shorts sozinha: escolhe uma história real, confere os fatos, escreve, narra, anima e agenda a postagem. É um projeto pessoal, feito com Remotion, voz sintética e uma rotina diária.'},
+ {k:['3d','laborat','experimento','three'],r:'O laboratório tem experimentos 3D no navegador, cada um com uso prático: avanço de obra, contas a pagar, esteira de notas, armazém, globo de entregas, e este assistente. Todos citam o vídeo que inspirou a ideia.'},
+ {k:['stack','tecnolog','linguagem','usa'],r:'O Gustavo trabalha com Python, TypeScript e SQL, Supabase e PostgreSQL, Power Automate, integrações de API, e modelos de IA como Gemini e Claude. Também usa Three.js para 3D no navegador.'},
+ {k:['contato','linkedin','github','email','falar'],r:'Você encontra o Gustavo no LinkedIn, como Gustavo Oliveira, e no GitHub, como Taveshu19. Os links estão no rodapé do portfólio.'},
+ {k:['quem','gustavo','sobre'],r:'O Gustavo é analista de dados e automação em Barueri, formado em Análise e Desenvolvimento de Sistemas. Constrói sistemas com IA em produção e mantém um portfólio com experimentos 3D.'},
+ {k:['você','como funciona','intelig','ia '],r:'Eu sou um protótipo: respondo por palavras-chave, dentro do navegador, e falo com a voz do seu aparelho. Numa versão real, a pergunta iria para um modelo de IA com os documentos da empresa.'},
+];
+const SUG=['O que é a plataforma de notas fiscais?','Como a IA lê os PDFs?','Qual a stack do Gustavo?','Me fale da fábrica de vídeos','Como falo com ele?'];
+function responde(t){const x=t.toLowerCase();let melhor=null,n=0;for(const e of KB){const c=e.k.filter(k=>x.includes(k)).length;if(c>n){n=c;melhor=e}}
+  return melhor?melhor.r:'Não encontrei isso na minha base. Posso falar sobre notas fiscais, leitura com IA, TOTVS, medição de obras, a fábrica de vídeos, o laboratório 3D, a stack ou o contato.'}
+// ---- cena ----
+const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,.1,50);camera.position.set(0,.2,6.2);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);document.body.prepend(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xbcd0ff,0x221a40,1.2));const l1=new THREE.DirectionalLight(0xffffff,2.2);l1.position.set(3,4,5);scene.add(l1);const l2=new THREE.DirectionalLight(0x7fb0ff,1.4);l2.position.set(-4,1,-2);scene.add(l2);
+const av=new THREE.Group();av.position.y=.35;scene.add(av);
+const pele=new THREE.MeshStandardMaterial({color:0xcfe0ff,roughness:.35,metalness:.15});
+const cab=new THREE.Mesh(new THREE.SphereGeometry(1,64,48),pele);cab.scale.set(1,1.12,.98);av.add(cab);
+const corpo=new THREE.Mesh(new THREE.CylinderGeometry(.62,.95,1.1,40),pele);corpo.position.y=-1.45;av.add(corpo);
+const pesc=new THREE.Mesh(new THREE.CylinderGeometry(.28,.34,.4,24),pele);pesc.position.y=-.98;av.add(pesc);
+// olhos
+const mBranco=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.2}),mIris=new THREE.MeshStandardMaterial({color:0x2f6bff,emissive:0x1a3fa0,emissiveIntensity:.6,roughness:.3});
+const olhos=[-1,1].map(s=>{const g=new THREE.Group();g.position.set(s*.38,.2,.86);const b=new THREE.Mesh(new THREE.SphereGeometry(.17,32,24),mBranco);const i=new THREE.Mesh(new THREE.SphereGeometry(.09,24,18),mIris);i.position.z=.11;const p=new THREE.Mesh(new THREE.SphereGeometry(.045,16,12),new THREE.MeshBasicMaterial({color:0x000814}));p.position.z=.17;g.add(b,i,p);av.add(g);return g});
+// sobrancelhas
+const mSob=new THREE.MeshStandardMaterial({color:0x5a6fa8});const sobs=[-1,1].map(s=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.3,.045,.06),mSob);m.position.set(s*.38,.5,.9);av.add(m);return m});
+// boca
+const boca=new THREE.Group();boca.position.set(0,-.42,.93);av.add(boca);
+const bocaI=new THREE.Mesh(new THREE.SphereGeometry(.22,32,20),new THREE.MeshBasicMaterial({color:0x1b0d1c}));bocaI.scale.set(1,.12,.35);boca.add(bocaI);
+const lab=new THREE.Mesh(new THREE.TorusGeometry(.22,.035,12,40),new THREE.MeshStandardMaterial({color:0xff8aa0,roughness:.5}));lab.scale.set(1,.5,.7);boca.add(lab);
+// anéis de "escuta"
+const aneis=[0,1,2].map(i=>{const r=new THREE.Mesh(new THREE.TorusGeometry(1.5+i*.28,.008,8,96),new THREE.MeshBasicMaterial({color:0x7fb0ff,transparent:true,opacity:0}));r.position.z=-.4;av.add(r);return r});
+const mouse={x:0,y:0};addEventListener('pointermove',e=>{mouse.x=e.clientX/innerWidth*2-1;mouse.y=-(e.clientY/innerHeight*2-1)});
+// ---- fala ----
+const fala=document.getElementById('fala');let falando=false,abertura=0,alvoAb=0,voz=true,pensando=0;let fim=0;
+const vs=()=>speechSynthesis.getVoices().find(v=>/pt-BR/i.test(v.lang))||speechSynthesis.getVoices().find(v=>/^pt/i.test(v.lang));
+function mostra(t,nota){fala.innerHTML='';fala.append(document.createTextNode(t));if(nota){const s=document.createElement('small');s.textContent=nota;fala.append(s)}}
+function fale(t){mostra(t);falando=true;alvoAb=.5;
+  if(!voz||!('speechSynthesis' in window)){const d=Math.max(2000,t.length*55);fim=performance.now()+d;return}
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);const v=vs();if(v){u.voice=v;u.lang=v.lang}else u.lang='pt-BR';u.rate=1.02;u.pitch=1.05;
+  u.onboundary=e=>{alvoAb=.35+Math.random()*.65;pulso=performance.now()};u.onend=u.onerror=()=>{falando=false;alvoAb=0};
+  fim=performance.now()+t.length*80+3000;speechSynthesis.speak(u)}
+let pulso=0;
+function perguntar(t){t=t.trim();if(!t)return;mostra('…');pensando=1;setTimeout(()=>{pensando=0;fale(responde(t))},550)}
+speechSynthesis.onvoiceschanged=()=>{};
+document.getElementById('fm').onsubmit=e=>{e.preventDefault();const i=document.getElementById('in');perguntar(i.value);i.value=''};
+const ch=document.getElementById('ch');SUG.forEach(s=>{const b=document.createElement('button');b.textContent=s;b.onclick=()=>perguntar(s);ch.append(b)});
+document.getElementById('vol').onclick=e=>{voz=!voz;e.target.textContent=voz?'🔊 voz ligada':'🔇 voz desligada';if(!voz)speechSynthesis.cancel()};
+// microfone (reconhecimento de voz do navegador; precisa de Chrome)
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition,mic=document.getElementById('mic');
+if(!SR)mic.style.display='none';else{mic.onclick=()=>{const r=new SR();r.lang='pt-BR';r.onstart=()=>mic.classList.add('on');r.onend=()=>mic.classList.remove('on');r.onresult=e=>perguntar(e.results[0][0].transcript);r.onerror=()=>mic.classList.remove('on');r.start()}}
+// ---- animação ----
+let piscar=0,prox=2;const rel=new THREE.Clock();
+function loop(){requestAnimationFrame(loop);const dt=Math.min(rel.getDelta(),.05),t=rel.elapsedTime;
+  if(falando&&performance.now()>fim){falando=false;alvoAb=0}
+  if(falando&&!(performance.now()-pulso<200)&&Math.random()<.12)alvoAb=.25+Math.random()*.7;
+  abertura+=(alvoAb-abertura)*Math.min(1,dt*18);if(!falando)abertura*=.85;
+  bocaI.scale.y=.12+abertura*1.5;lab.scale.y=.5+abertura*.9;boca.scale.x=1-abertura*.12;
+  // olhar
+  const ax=mouse.x*.45,ay=mouse.y*.25;av.rotation.y+=(ax-av.rotation.y)*.06;av.rotation.x+=(-ay*.6-av.rotation.x)*.06;
+  olhos.forEach(g=>{g.children[1].position.x=mouse.x*.035;g.children[2].position.x=mouse.x*.05;g.children[1].position.y=mouse.y*.03;g.children[2].position.y=mouse.y*.04});
+  // piscar
+  prox-=dt;if(prox<0){piscar=.14;prox=2+Math.random()*3}piscar=Math.max(0,piscar-dt);const e=piscar>0?.08:1;olhos.forEach(g=>g.scale.y=e);
+  // sobrancelhas e respiração
+  sobs.forEach((s,i)=>{s.position.y=.5+(falando?.03*Math.sin(t*8+i):0)+(pensando?.07:0);s.rotation.z=(i?-1:1)*(pensando?.18:.03)});
+  av.position.y=.35+Math.sin(t*1.6)*.025;
+  aneis.forEach((r,i)=>{const on=pensando?1:0;r.material.opacity+=((on*(.5-i*.12))-r.material.opacity)*.1;r.scale.setScalar(1+((t*.8+i*.3)%1)*.15*on)});
+  renderer.render(scene,camera)}
+loop();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
