@@ -191,7 +191,7 @@ const ITENS={};
 function cartao(it,i,tipo){
   ITENS[it.slug]={...it,tipo};
   const c=document.createElement('button');c.type='button';c.className='card';
-  const wip=!['no ar','ao vivo','em produção','código aberto','método'].includes(it.status);
+  const wip=!['no ar','ao vivo','em produção','código aberto','método','protótipo, em pausa'].includes(it.status);
   c.innerHTML=`<div class="top"><span class="cat"></span><span class="st ${wip?'wip':''}"></span></div><h3></h3><p></p><div class="tags"></div><span class="go">Abrir projeto →</span>`;
   c.querySelector('.cat').textContent=tipo==='lab'?'Lab · '+it.data.split('-').reverse().join('/'):it.cat;
   c.querySelector('.st').textContent=it.status;

@@ -47,7 +47,7 @@ window.PROJETOS = [
     stack: ["TOTVS Datasul", "Supabase", "Monday", "Arquivos de importação"],
     links: [["Estudo de caso", "https://github.com/Taveshu19/portfolio/blob/main/casos/04-integracao-com-erp.md"]] },
 
-  { slug: "medicao", cat: "Pessoal", titulo: "Plataforma de Medição de Empreiteiros", status: "código aberto",
+  { slug: "medicao", cat: "Pessoal", titulo: "Plataforma de Medição de Empreiteiros", status: "protótipo, em pausa",
     resumo: "Contrato, medição, aprovação, nota e histórico no mesmo lugar, para construtoras e empreiteiros.",
     problema: "Todo mês cada empreiteiro manda a medição de um jeito e a engenharia acaba montando a planilha por ele.",
     como: ["O empreiteiro lança a medição pelo celular, a engenharia aprova no computador e a nota só é liberada depois da aprovação final.", "Várias construtoras no mesmo sistema, com os dados separados pelo próprio banco (Row Level Security)."],
