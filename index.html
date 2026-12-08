@@ -29,10 +29,11 @@ a{color:inherit}
 .front{z-index:3;transform:translate(calc(var(--mx)*42px),calc(var(--my)*16px));animation:up10 1.4s .3s cubic-bezier(.2,.7,.2,1) both}
 .xray{z-index:3;-webkit-mask-image:radial-gradient(circle var(--r,0px) at var(--x,-999px) var(--y,-999px),#000 62%,transparent 100%);mask-image:radial-gradient(circle var(--r,0px) at var(--x,-999px) var(--y,-999px),#000 62%,transparent 100%)}
 .shade{position:absolute;inset:0;z-index:4;pointer-events:none;background:linear-gradient(180deg,rgba(6,8,20,.35) 0,transparent 22%,transparent 62%,var(--bg) 100%)}
+.hero-copy::before{content:'';position:absolute;inset:-14% -22% -18% -30%;z-index:-1;background:radial-gradient(closest-side,#05060fcc,#05060f66 60%,transparent);pointer-events:none}
 .hero-copy{position:absolute;z-index:10;left:5vw;bottom:10vh;max-width:min(480px,80vw)}
 .eyebrow{font:400 .72rem var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--acc);margin-bottom:1rem;display:block}
-.hero-copy h1{font-weight:300;font-size:clamp(24px,3.2vw,42px);line-height:1.15;letter-spacing:-.005em}
-.hero-copy p{color:var(--mut);margin:.9rem 0 1.6rem;font-size:.98rem}
+.hero-copy h1{text-wrap:balance;text-shadow:0 2px 18px #000a;font-weight:300;font-size:clamp(24px,3.2vw,42px);line-height:1.15;letter-spacing:-.005em}
+.hero-copy p{color:var(--fg);opacity:.85;text-shadow:0 1px 10px #000c,0 0 2px #000;margin:.9rem 0 1.6rem;font-size:.98rem}
 .cta{display:inline-flex;gap:.7rem;align-items:center;font:400 .72rem var(--mono);letter-spacing:.2em;text-transform:uppercase;text-decoration:none;
  padding:.85rem 1.3rem;border:1px solid var(--line);border-radius:6px;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:border-color .3s,box-shadow .3s,gap .3s}
 .cta:hover{border-color:var(--acc);box-shadow:0 0 28px color-mix(in srgb,var(--acc) 30%,transparent);gap:1rem}
@@ -84,12 +85,12 @@ h2{font-size:clamp(28px,3.6vw,44px);font-weight:200;letter-spacing:-.01em;margin
 /* LANTERNA */
 .src{margin-top:1rem;font:300 .68rem var(--mono);letter-spacing:.04em;color:var(--mut);line-height:1.6}.src a{color:var(--acc);text-decoration:none}.src a:hover{text-decoration:underline}
 .open{display:inline-block;margin-top:1.1rem;font:400 .7rem var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--fg);text-decoration:none;border-bottom:1px solid var(--line);padding-bottom:.2rem}.open:hover{border-color:var(--acc)}
-.torch{position:relative;height:320px;cursor:none;--x:50%;--y:50%;--r:0px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden}
+.torch{position:relative;height:440px;cursor:none;--x:50%;--y:50%;--r:0px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden}
 .torch .l{position:absolute;inset:0;padding:clamp(20px,4vw,44px) 0;display:flex;flex-direction:column;justify-content:center;gap:.4rem}
-.torch .a{font-size:clamp(24px,4vw,46px);font-weight:200;color:var(--ta);letter-spacing:-.01em}
-.torch .b{font:300 clamp(13px,1.6vw,17px) var(--mono);color:var(--tc);gap:.9rem;
+.torch .a{justify-content:flex-start;color:var(--fg)!important;font-size:clamp(24px,4vw,46px);font-weight:200;color:var(--ta);letter-spacing:-.01em}
+.torch .b{justify-content:flex-end;font:300 clamp(13px,1.6vw,17px) var(--mono);color:var(--tc);gap:.9rem;
   background:linear-gradient(120deg,var(--t1),var(--t2));
-  -webkit-mask-image:radial-gradient(circle var(--r) at var(--x) var(--y),#000 65%,transparent 100%);mask-image:radial-gradient(circle var(--r) at var(--x) var(--y),#000 65%,transparent 100%)}
+  -webkit-mask-image:radial-gradient(circle calc(var(--r) + 60px) at var(--x) var(--y),#000 55%,#00000070 100%);mask-image:radial-gradient(circle calc(var(--r) + 60px) at var(--x) var(--y),#000 55%,#00000070 100%)}
 .torch .b em{color:var(--acc);font-style:normal;margin-right:.9rem}
 footer{padding:56px 5vw 72px;text-align:center;color:var(--mut);font:300 .75rem var(--mono);letter-spacing:.12em}
 footer a{color:var(--acc);margin:0 .8rem;text-decoration:none}
@@ -98,7 +99,7 @@ footer a:hover{text-decoration:underline}
 .themes.show{display:flex}
 .themes button{all:unset;cursor:pointer;font:400 .7rem var(--mono);color:#fff;padding:.4rem .7rem;border-radius:6px;opacity:.7}
 .themes button.on{background:#fff;color:#111;opacity:1}
-@media(max-width:640px){.torch{cursor:default}.xhint{display:none}}
+@media(max-width:640px){.torch{cursor:default;height:520px}.xhint{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}.word{clip-path:none}.card{opacity:1;transform:none}}
 </style>
 </head>
@@ -156,7 +157,7 @@ footer a:hover{text-decoration:underline}
 
 <div id="painel" role="dialog" aria-modal="true"><div class="pbox"><button class="pfecha" id="pfecha" aria-label="Fechar">✕ Fechar</button><div id="pc"></div></div></div>
 <script src="projetos.js?v=3"></script>
-<script src="labs.js?v=4"></script>
+<script src="labs.js?v=5"></script>
 <script>
 (()=>{
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;

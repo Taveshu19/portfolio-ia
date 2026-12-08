@@ -16,6 +16,11 @@ button{all:unset;cursor:pointer;font:400 .68rem ui-monospace,Consolas,monospace;
 button:hover{border-color:#7fb0ff}
 .n{font-size:.68rem;color:#7d88b8;margin-top:.9rem;line-height:1.4}
 @media(max-width:700px){#p{width:auto;right:16px;bottom:auto;max-height:42vh}}
+
+/* painel compacto e barra de rolagem discreta */
+#p{scrollbar-width:thin;scrollbar-color:#ffffff30 transparent}
+#p::-webkit-scrollbar{width:6px}#p::-webkit-scrollbar-thumb{background:#ffffff30;border-radius:3px}#p::-webkit-scrollbar-track{background:transparent}
+@media(max-height:820px){#p{padding:12px;width:250px}.s{display:none}.n{margin-top:.5rem}h1{margin-bottom:.5rem}.big,#tot{font-size:1.4rem;margin-bottom:.3rem}.f{margin:.3rem 0 .5rem;gap:4px}button{padding:.36rem .5rem}input{margin:.2rem 0 .5rem;padding:.38rem .5rem}.bar{margin:.2rem 0 .5rem}#log{max-height:48px}}
 </style></head>
 <body>
 <div id="p">

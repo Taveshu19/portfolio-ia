@@ -18,6 +18,11 @@ button.on{border-color:#7fb0ff;background:#7fb0ff22}
 #tip{position:fixed;pointer-events:none;z-index:9;display:none;padding:.5rem .7rem;border-radius:8px;background:#0b1024ee;border:1px solid #fff3;font-size:.78rem;line-height:1.45}
 .n{font-size:.66rem;color:#7d88b8;margin-top:.8rem;line-height:1.4}
 @media(max-width:700px){#p{width:auto;right:16px;max-height:44%}}
+
+/* painel compacto e barra de rolagem discreta */
+#p{scrollbar-width:thin;scrollbar-color:#ffffff30 transparent}
+#p::-webkit-scrollbar{width:6px}#p::-webkit-scrollbar-thumb{background:#ffffff30;border-radius:3px}#p::-webkit-scrollbar-track{background:transparent}
+@media(max-height:820px){#p{padding:12px;width:250px}.s{display:none}.n{margin-top:.5rem}h1{margin-bottom:.5rem}.big,#tot{font-size:1.4rem;margin-bottom:.3rem}.f{margin:.3rem 0 .5rem;gap:4px}button{padding:.36rem .5rem}input{margin:.2rem 0 .5rem;padding:.38rem .5rem}.bar{margin:.2rem 0 .5rem}#log{max-height:48px}}
 </style></head>
 <body>
 <div id="p">
